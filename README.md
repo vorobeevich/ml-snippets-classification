@@ -1,34 +1,68 @@
-[![DOI](https://zenodo.org/badge/678971229.svg)](https://zenodo.org/badge/latestdoi/678971229)
 # Machine learning code snippets semantic classification
-This repository contains the source code of experiments from the paper **"Machine learning code snippets semantic classification"** (*Valeriy Berezovskiy*, *Anastasia Gorodilova*, *Ekaterina Trofimova*, *Andrey Ustyuzhanin*).
 
-## Preparation
-Start by cloning the repository: 
+Implementation of [Machine learning code snippets semantic classification](https://peerj.com/articles/cs-1654/) (PeerJ Computer Science, 2023).
 
-```git clone https://github.com/vorobeevich/ml-snippets-classification```
+Valeriy Berezovskiy, Anastasia Gorodilova, Ekaterina Trofimova, and Andrey Ustyuzhanin
 
-We **highly** recommend using conda for experiments: [Anaconda](https://www.anaconda.com/download).
+[PeerJ article](https://peerj.com/articles/cs-1654/) · [Code archive on Zenodo](https://zenodo.org/records/8250804) · [Code4ML dataset on Zenodo](https://zenodo.org/records/7733823)
 
-After installation, make a new environment:
+## Setup
 
-```conda create --name cssc```
+Run the following commands from the repository root.
 
-```conda activate cssc```
+```bash
+conda create -n cssc python=3.10 pip -y
+conda activate cssc
+python -m pip install -r requirements.txt
+```
 
-Install the libraries from the **requirements.txt**. Torch versions may differ depending on your GPU: [Start Locally | PyTorch](https://pytorch.org/get-started/locally/)
+For GPU training, check that the [PyTorch build](https://pytorch.org/get-started/locally/) supports your CUDA version.
 
-## Data 
-Download the marked up data (**7947 snippets**), as well as the result of the partition algorithm from our Google Drive:
+## Data
 
-```chmod 777 /src/scripts/load_data.sh```
+Download the annotated snippets and the output of the splitting algorithm.
 
-```./src/scripts/load_data.sh```
+```bash
+bash src/scripts/load_data.sh
+```
 
-You can download the full version of **Code4ML** dataset (marked up data, a total set of 2.5 million snippets, our model predictions on all data) on Zenodo: [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.7733823.svg)](https://doi.org/10.5281/zenodo.7733823)
+The script uses `curl` to save two files in `data/code4ml/`.
 
-Also, you can read the paper about **Code4ML** Dataset: [Code4ML: a Large-scale Dataset of annotated Machine Learning Code](https://arxiv.org/abs/2210.16018).
-## Usage
-To reproduce any experiment from our paper, it is enough to run the training script with the desired config.
-Note that the result is non-deterministic (even with a fixed random seed) on various platforms due to the nature of libraries such as torch.
+| File | Contents | Configurations |
+| --- | --- | --- |
+| `markup_data.csv` | 7,947 annotated snippets | [Original data](src/configs/markup_data/) |
+| `after_split_data.csv` | Snippets produced by the splitting algorithm | [Augmented data](src/configs/augs_data/) |
 
-```python src/scripts/train.py --device [ID OF CUDA DEVICE] --config src/configs/[CHOOSE CONFIG TO RUN]```
+The [full Code4ML dataset](https://zenodo.org/records/7733823) includes 2.5 million snippets and model predictions. The [dataset paper](https://arxiv.org/abs/2210.16018) describes how the snippets were collected and annotated.
+
+## Training
+
+Train CodeBERT on the original snippets with annotation score 5.
+
+```bash
+python src/scripts/train.py --device 0 \
+  --config src/configs/markup_data/codebert_on_5.yaml
+```
+
+To train on the output of the splitting algorithm, use the augmented data configuration.
+
+```bash
+python src/scripts/train.py --device 0 \
+  --config src/configs/augs_data/codebert_on_aftersplit.yaml
+```
+
+Each [configuration](src/configs/) specifies the model, training data, optimizer, and random seed. Results can vary across platforms even with the same seed.
+
+## Citation
+
+```bibtex
+@article{berezovskiy2023snippets,
+  title   = {Machine learning code snippets semantic classification},
+  author  = {Berezovskiy, Valeriy and Gorodilova, Anastasia and Trofimova, Ekaterina and Ustyuzhanin, Andrey},
+  journal = {PeerJ Computer Science},
+  volume  = {9},
+  pages   = {e1654},
+  year    = {2023},
+  doi     = {10.7717/peerj-cs.1654}
+}
+```
